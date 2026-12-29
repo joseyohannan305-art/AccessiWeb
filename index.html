@@ -1,1 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LifeOS - Personal Productivity</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: #ffffff;
+  margin: 0;
+  padding: 20px;
+}
+main {
+  max-width: 650px;
+  margin: auto;
+}
+h1 { color: #7dd3fc; }
+.subtitle { color: #cbd5e1; }
+.card {
+  background: #1e293b;
+  padding: 20px;
+  border-radius: 15px;
+  margin: 20px 0;
+}
+input, select, button {
+  font: inherit;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 5px 0;
+}
+input, select {
+  width: 100%;
+  border: 1px solid #64748b;
+}
+button {
+  background: #7dd3fc;
+  color: #101827;
+  border: none;
+  cursor: pointer;
+}
+li {
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+li input {
+  width: auto;
+  margin-right: 10px;
+}
+li button {
+  margin-left: 10px;
+}
+progress { width: 100%; }
+.completed {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+footer {
+  text-align: center;
+  color: #cbd5e1;
+  padding: 20px;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>LifeOS</h1>
+<p class="subtitle">
+Organize your life. Achieve your goals.
+</p>
 
+<section class="card">
+<h2>Progress Dashboard</h2>
+<p id="progressText" aria-live="polite">
+0 of 0 completed
+</p>
+<progress id="progress" value="0" max="100"
+aria-label="Completion progress"></progress>
+</section>
+
+<section class="card">
+<h2>Add a new activity</h2>
+<form id="activityForm">
+<label for="activity">Activity name</label>
+<input id="activity" maxlength="200"
+placeholder="Enter your activity" required>
+
+<label for="category">Category</label>
+<select id="category">
+<option>Daily Tasks</option>
+<option>Study Planner</option>
+<option>Habit Tracker</option>
+<option>Personal Goals</option>
+</select>
+
+<button type="submit">Add Activity</button>
+</form>
+</section>
+
+<div id="dashboard"></div>
+
+<footer>
+LifeOS | Open Source Productivity Project
+<br>MIT License
+</footer>
+</main>
+
+<script>
+const categories = [
+  "Daily Tasks",
+  "Study Planner",
+  "Habit Tracker",
+  "Personal Goals"
+];
+
+let activities = [];
+
+try {
+  activities = JSON.parse(
+    localStorage.getItem("lifeosActivities") || "[]"
+  );
+} catch {
+  activities = [];
+}
+
+function save() {
+  try {
+    localStorage.setItem(
+      "lifeosActivities",
+      JSON.stringify(activities)
+    );
+  } catch {
+    alert("Browser storage is unavailable.");
+  }
+  render();
+}
+
+function render() {
+  const dashboard = document.getElementById("dashboard");
+  dashboard.replaceChildren();
+
+  categories.forEach(category => {
+    const card = document.createElement("section");
+    card.className = "card";
+
+    const heading = document.createElement("h2");
+    heading.textContent = category;
+    card.appendChild(heading);
+
+    const list = document.createElement("ul");
+
+    activities.forEach((activity, index) => {
+      if (activity.category !== category) return;
+
+      const item = document.createElement("li");
+      const label = document.createElement("label");
+      const checkbox = document.createElement("input");
+
+      checkbox.type = "checkbox";
+      checkbox.checked = activity.done;
+      checkbox.onchange = () => {
+        activities[index].done = checkbox.checked;
+        save();
+      };
+
+      label.appendChild(checkbox);
+      const name = document.createElement("span");
+      name.textContent = activity.name;
+
+      if (activity.done) {
+        name.className = "completed";
+      }
+
+      label.appendChild(name);
+      item.appendChild(label);
+
+      const remove = document.createElement("button");
+      remove.textContent = "Delete";
+      remove.setAttribute(
+        "aria-label", "Delete " + activity.name
+      );
+
+      remove.onclick = () => {
+        activities.splice(index, 1);
+        save();
+      };
+
+      item.appendChild(remove);
+      list.appendChild(item);
+    });
+
+    if (!list.children.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No activities yet.";
+      card.appendChild(empty);
+    }
+
+    card.appendChild(list);
+    dashboard.appendChild(card);
+  });
+
+  const done = activities.filter(a => a.done).length;
+  const total = activities.length;
+
+  document.getElementById("progressText").textContent =
+    done + " of " + total + " completed";
+
+  document.getElementById("progress").value =
+    total ? (done / total) * 100 : 0;
+}
+
+document.getElementById("activityForm")
+.addEventListener("submit", event => {
+  event.preventDefault();
+
+  const input = document.getElementById("activity");
+  const name = input.value.trim();
+
+  if (!name) return;
+
+  activities.push({
+    name: name,
+    category: document.getElementById("category").value,
+    done: false
+  });
+
+  input.value = "";
+  save();
+  input.focus();
+});
+
+render();
+</script>
+</body>
+</html>
