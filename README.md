@@ -1,9 +1,7 @@
 
 # LifeOS
 
-LifeOS is an open-source personal productivity
-and life management web application.
-
+LifeOS – An open-source web application for managing daily tasks, study plans, habits, and personal goals.
 ## Live Demo
 
 https://joseyohannan305-art.github.io/AccessiWeb/
